@@ -182,7 +182,7 @@ router.get('/', async (req, res) => {
                 // listing cycles through brands instead of one brand's whole
                 // catalog burying everyone else — still biased toward expensive,
                 // big-discount items via sortExpr within and across that cycle.
-                const orderBy = `ORDER BY brand_rank ASC, ${sortExpr}`;
+                const sortExprOuter = sort === 'price_asc' ? 'best_price ASC NULLS LAST' : sort === 'rating' ? 'updated_at DESC' : 'best_price DESC NULLS LAST, best_discount_percent DESC'; const orderBy = `ORDER BY brand_rank ASC, ${sortExprOuter}`;
 
       const pageLimit = Math.min(Number(limit) || DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
           const pageOffset = Math.max(Number(offset) || 0, 0);
