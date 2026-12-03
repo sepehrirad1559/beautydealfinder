@@ -168,12 +168,16 @@ router.get('/', async (req, res) => {
           if (minPrice) where2 += ` AND b.effective_price >= ${add(Number(minPrice))}`;
           if (maxPrice) where2 += ` AND b.effective_price <= ${add(Number(maxPrice))}`;
 
-      const sortExpr = sort === 'price_desc'
-            ? 'b.effective_price DESC NULLS LAST'
-              : sort === 'rating'
+    // Default listing order: most expensive first, and among
+            // products at a similar price, the one with the biggest real
+            // discount first. 'price_asc' still gives the old cheapest-first
+            // order for anyone who wants it; 'rating' is unchanged.
+            const sortExpr = sort === 'price_asc'
+              ? 'b.effective_price ASC NULLS LAST'
+                      : sort === 'rating'
               ? 'p.updated_at DESC'
-                : 'b.effective_price ASC NULLS LAST';
-          const orderBy = `ORDER BY (COALESCE(b.discount_percent, 0) > 0) DESC, ${sortExpr}`;
+                      : 'b.effective_price DESC NULLS LAST, COALESCE(b.discount_percent, 0) DESC';
+            const orderBy = `ORDER BY ${sortExpr}`;
 
       const pageLimit = Math.min(Number(limit) || DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
           const pageOffset = Math.max(Number(offset) || 0, 0);
