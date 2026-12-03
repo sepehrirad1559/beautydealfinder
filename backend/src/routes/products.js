@@ -177,7 +177,12 @@ router.get('/', async (req, res) => {
                       : sort === 'rating'
               ? 'p.updated_at DESC'
                       : 'b.effective_price DESC NULLS LAST, COALESCE(b.discount_percent, 0) DESC';
-            const orderBy = `ORDER BY ${sortExpr}`;
+                    // Diversity: rank each product against others from the SAME
+                // brand first (brand_rank, computed below), so the top of the
+                // listing cycles through brands instead of one brand's whole
+                // catalog burying everyone else — still biased toward expensive,
+                // big-discount items via sortExpr within and across that cycle.
+                const orderBy = `ORDER BY brand_rank ASC, ${sortExpr}`;
 
       const pageLimit = Math.min(Number(limit) || DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
           const pageOffset = Math.max(Number(offset) || 0, 0);
@@ -191,12 +196,15 @@ router.get('/', async (req, res) => {
                             `;
 
       const [{ rows: products }, { rows: countRows }] = await Promise.all([
-              pool.query(
-                        `SELECT p.*, b.effective_price AS best_price, b.retailer AS best_retailer,
-                                        b.price AS best_list_price, COALESCE(b.discount_percent, 0) AS best_discount_percent
-                                                 ${baseFrom}
-                                                          ${orderBy}
-                                                                   LIMIT ${limitParam} OFFSET ${offsetParam}`,
+pool.query(
+                    `SELECT * FROM (
+                                SELECT p.*, b.effective_price AS best_price, b.retailer AS best_retailer,
+                                                         b.price AS best_list_price, COALESCE(b.discount_percent, 0) AS best_discount_percent,
+                                                                                  ROW_NUMBER() OVER (PARTITION BY p.brand ORDER BY ${sortExpr}) AS brand_rank
+                                                                                                    ${baseFrom}
+                                                                                                                    ) ranked WHERE ranked.brand_rank <= 6
+                                                                                                                                    ${orderBy}
+                                                                                                                                                    LIMIT ${limitParam} OFFSET ${offsetParam}`,
                         params
                       ),
               pool.query(`SELECT COUNT(*) AS total ${baseFrom}`, params.slice(0, params.length - 2)),
