@@ -48,7 +48,7 @@ export default function BrandPage() {
     title: brandName ? `${brandName} — Compare Prices on ${products.length} Products | BeautyPriceMatch` : undefined,
     description: brandName ? `Compare current prices for every ${brandName} product we track across ${new Set(products.flatMap((p) => (p.offers || []).map((o) => o.retailer))).size || 'multiple'} retailers.${minPrice != null ? ` ${brandName} products range from $${minPrice.toFixed(2)} to $${maxPrice.toFixed(2)}.` : ''}` : undefined,
     path: brandSlug ? `/brand/${brandSlug}` : undefined,
-    robots: status === 'ok' && !indexable ? 'noindex,follow' : 'index,follow',
+    robots: status === 'error' || (status === 'ok' && !indexable) ? 'noindex,follow' : 'index,follow',
   });
 
   if (status === 'error') {
