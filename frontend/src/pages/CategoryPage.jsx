@@ -25,23 +25,23 @@ export default function CategoryPage() {
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
-    fetch(`${API_URL}/products?limit=1`)
-      .then(() => {})
-      .catch(() => {});
-    // Categories aren't enumerated by a dedicated endpoint yet, so match
-    // the slug against the fixed set of known categories in the schema
-    // (see backend/src/db/schema.sql's comment listing them) rather than
-    // guessing — this avoids a second round-trip just to resolve the slug.
-    const KNOWN_CATEGORIES = ['Skincare', 'Makeup', 'Haircare', 'Fragrance', 'Bath & Body', 'Tools', 'Other'];
-    const match = KNOWN_CATEGORIES.find((c) => categoryPath(c) === `/category/${categorySlug}`);
-    if (!match) { if (!cancelled) setStatus('error'); return; }
+    fetch(`${API_URL}/products/meta/categories`)
+      .then((r) => r.json())
+      .then((d) => {
+    if (cancelled) return;
+    const names = (d.categories || []).map((c) => c.name);
+    const match = names.find((c) => categoryPath(c) === `/category/${categorySlug}`);
+    
+    
+    
+    if (!match) { setStatus('error'); return; }
     setCategoryName(match);
     const params = new URLSearchParams({ category: match, limit: '500' });
     fetch(`${API_URL}/products?${params.toString()}`)
       .then((r) => r.json())
       .then((d) => { if (!cancelled) { setProducts(d.products || []); setStatus('ok'); } })
       .catch(() => { if (!cancelled) setStatus('error'); });
-    return () => { cancelled = true; };
+    }).catch(() => { if (!cancelled) setStatus('error'); }); return () => { cancelled = true; };
   }, [categorySlug]);
 
   const count = products.length;
@@ -53,7 +53,7 @@ export default function CategoryPage() {
     title: categoryName ? `Best ${categoryName} Prices — Compare ${count} Product${count === 1 ? '' : 's'} | BeautyPriceMatch` : undefined,
     description: categoryName ? `${blurb || `Compare ${categoryName.toLowerCase()} prices across retailers.`} ${count} products tracked, updated as prices change.` : undefined,
     path: categorySlug ? `/category/${categorySlug}` : undefined,
-    robots: status === 'ok' && !indexable ? 'noindex,follow' : 'index,follow',
+    robots: status === 'error' || (status === 'ok' && !indexable) ? 'noindex,follow' : 'index,follow',
   });
 
   if (status === 'error') {
