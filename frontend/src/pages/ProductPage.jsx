@@ -77,7 +77,7 @@ export default function ProductPage() {
     title,
     description,
     path,
-    robots: product && !hasEnoughContent ? 'noindex,follow' : 'index,follow',
+    robots: status === 'error' || (product && !hasEnoughContent) ? 'noindex,follow' : 'index,follow',
     jsonLd,
   });
 
